@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using _Project.Develop.Runtime.App.Navigation;
 using _Project.Develop.Runtime.Infrastructure.Flow;
@@ -33,8 +34,15 @@ namespace _Project.Develop.Runtime.App.Bootstrap
         {
             SetupApp();
 
-            await _runner.RunAsync(FLOW_NAME, _startupSteps.Build(), _progressLog, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                await _runner.RunAsync(FLOW_NAME, _startupSteps.Build(), _progressLog, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
 
             _gameNavigation.OpenMainMenu();
         }
