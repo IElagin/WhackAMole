@@ -1,6 +1,9 @@
+using _Project.Develop.Runtime.Infrastructure.DataManagement.DataProviders;
+using _Project.Develop.Runtime.Meta.SaveData;
+
 namespace _Project.Develop.Runtime.Meta.Features.Progress
 {
-    public sealed class PlayerProgressService
+    public sealed class PlayerProgressService : IDataHandler<PlayerData>
     {
         public int CurrentLevel { get; private set; } = 1;
 
@@ -11,5 +14,9 @@ namespace _Project.Develop.Runtime.Meta.Features.Progress
             if (nextLevel > CurrentLevel)
                 CurrentLevel = nextLevel;
         }
+
+        public void ReadFrom(PlayerData data) => CurrentLevel = data.Progress.HighestUnlockedLevel;
+
+        public void WriteTo(PlayerData data) => data.Progress.HighestUnlockedLevel = CurrentLevel;
     }
 }

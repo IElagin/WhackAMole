@@ -7,11 +7,18 @@ using _Project.Develop.Runtime.Gameplay.Levels;
 using _Project.Develop.Runtime.Infrastructure.ApplicationStatus;
 using _Project.Develop.Runtime.Infrastructure.ConfigsService;
 using _Project.Develop.Runtime.Infrastructure.ConfigsService.ConfigLoader;
+using _Project.Develop.Runtime.Infrastructure.DataManagement;
+using _Project.Develop.Runtime.Infrastructure.DataManagement.DataProviders;
+using _Project.Develop.Runtime.Infrastructure.DataManagement.Keys;
+using _Project.Develop.Runtime.Infrastructure.DataManagement.Repository;
+using _Project.Develop.Runtime.Infrastructure.DataManagement.Serializer;
+using _Project.Develop.Runtime.Infrastructure.DataManagement.Serializer.Migrations;
 using _Project.Develop.Runtime.Infrastructure.Flow;
 using _Project.Develop.Runtime.Infrastructure.SceneManagement;
 using _Project.Develop.Runtime.Infrastructure.SceneTransitions;
 using _Project.Develop.Runtime.Meta.Features.Economy;
 using _Project.Develop.Runtime.Meta.Features.Progress;
+using _Project.Develop.Runtime.Meta.SaveData;
 using VContainer;
 using VContainer.Unity;
 
@@ -28,6 +35,7 @@ namespace _Project.Develop.Runtime.App.Root
             InstallNavigation(builder);
             InstallConfigs(builder);
             InstallMeta(builder);
+            InstallSaves(builder);
             InstallInput(builder);
             InstallApplicationStatus(builder);
         }
@@ -61,8 +69,27 @@ namespace _Project.Develop.Runtime.App.Root
 
         private void InstallMeta(IContainerBuilder builder)
         {
-            builder.Register<WalletService>(Lifetime.Singleton);
-            builder.Register<PlayerProgressService>(Lifetime.Singleton);
+            builder.Register<WalletService>(Lifetime.Singleton).AsSelf().As<IDataHandler<PlayerData>>();
+            builder.Register<PlayerProgressService>(Lifetime.Singleton).AsSelf().As<IDataHandler<PlayerData>>();
+        }
+
+        private void InstallSaves(IContainerBuilder builder)
+        {
+            builder.Register<ISaveKeyProvider, SaveKeyProvider>(Lifetime.Singleton)
+                .WithParameter<IReadOnlyDictionary<Type, string>>(new Dictionary<Type, string>
+                {
+                    [typeof(PlayerData)] = "WhackAMolePlayer",
+                });
+
+            builder.Register<IDataRepository, LocalDataRepository>(Lifetime.Singleton);
+            builder.Register<ISaveMigration, PlayerDataV1ToV2>(Lifetime.Singleton);
+            builder.Register<ISaveMigrator, SaveMigrator>(Lifetime.Singleton);
+            builder.Register<ISaveSerializer, JsonSaveSerializer>(Lifetime.Singleton);
+            builder.Register<SaveLoadService>(Lifetime.Singleton);
+            builder.RegisterFactory<PlayerData>(resolver => () => PlayerData.CreateNew(
+                resolver.Resolve<ConfigsProviderService>().GetConfig<GameConfig>().StartingGold), Lifetime.Singleton);
+            builder.Register<DataProvider<PlayerData>>(Lifetime.Singleton).AsSelf().As<IDataProvider>();
+            builder.RegisterEntryPoint<SaveAllDataOnAppLifecycle>();
         }
 
         private void InstallInput(IContainerBuilder builder)

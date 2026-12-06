@@ -16,7 +16,7 @@ namespace _Project.Develop.Runtime.App.Bootstrap
         public IReadOnlyList<FlowStep> Build() => new[]
         {
             new FlowStep(_factory.Create<LoadConfigsStep>(), 1f),
-            new FlowStep(_factory.Create<GrantStartingGoldStep>()),
+            new FlowStep(_factory.Create<LoadPlayerDataStep>()),
         };
     }
 }

@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using _Project.Develop.Runtime.Infrastructure.DataManagement.DataProviders;
+using _Project.Develop.Runtime.Meta.SaveData;
 
 namespace _Project.Develop.Runtime.Meta.Features.Economy
 {
-    public sealed class WalletService
+    public sealed class WalletService : IDataHandler<PlayerData>
     {
         private readonly Dictionary<CurrencyId, int> _amounts = new();
 
@@ -50,5 +52,9 @@ namespace _Project.Develop.Runtime.Meta.Features.Economy
             if (amount <= 0)
                 throw new ArgumentOutOfRangeException(nameof(amount), "Amount must be positive");
         }
+
+        public void ReadFrom(PlayerData data) => _amounts[CurrencyId.Gold] = data.Wallet.Balances.Gold;
+
+        public void WriteTo(PlayerData data) => data.Wallet.Balances.Gold = _amounts[CurrencyId.Gold];
     }
 }

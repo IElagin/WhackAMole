@@ -1,7 +1,10 @@
 using _Project.Develop.Runtime.Gameplay.Levels;
 using _Project.Develop.Runtime.Gameplay.Moles;
+using _Project.Develop.Runtime.Infrastructure.DataManagement.DataProviders;
 using _Project.Develop.Runtime.Meta.Features.Economy;
 using _Project.Develop.Runtime.Meta.Features.Progress;
+using _Project.Develop.Runtime.Meta.SaveData;
+using Cysharp.Threading.Tasks;
 
 namespace _Project.Develop.Runtime.Gameplay.Run
 {
@@ -12,14 +15,17 @@ namespace _Project.Develop.Runtime.Gameplay.Run
         private readonly CurrentLevel _currentLevel;
         private readonly GameplayConsole _console;
         private readonly MoleField _field;
+        private readonly DataProvider<PlayerData> _playerData;
 
         public RunFinisher(
+            DataProvider<PlayerData> playerData,
             WalletService wallet,
             PlayerProgressService playerProgress,
             CurrentLevel currentLevel,
             GameplayConsole console,
             MoleField field)
         {
+            _playerData = playerData;
             _wallet = wallet;
             _playerProgress = playerProgress;
             _currentLevel = currentLevel;
@@ -35,6 +41,7 @@ namespace _Project.Develop.Runtime.Gameplay.Run
                 _wallet.Add(CurrencyId.Gold, runGold);
 
             _playerProgress.CompleteLevel(_currentLevel.Number);
+            _playerData.SaveAsync().Forget();
 
             _console.Victory(_currentLevel.Number, runGold, _wallet.Get(CurrencyId.Gold));
         }
