@@ -133,7 +133,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: _Project.Runtime::_Project.Develop.Runtime.UI.Gameplay.HudView
   _level: {fileID: 5840438128743594823}
-  _hits: {fileID: 7879862370611412035}
+  _hitsCount: {fileID: 8590762398067549360}
   _lives: {fileID: 3171903468314967123}
   _keys: {fileID: 819051873305443046}
 --- !u!1 &2316691106697318441
@@ -226,6 +226,7 @@ GameObject:
   - component: {fileID: 6670002210125999741}
   - component: {fileID: 8254156061893688770}
   - component: {fileID: 7879862370611412035}
+  - component: {fileID: 8590762398067549360}
   m_Layer: 5
   m_Name: Hits
   m_TagString: Untagged
@@ -294,6 +295,21 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text:
+--- !u!114 &8590762398067549360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3018361395403552871}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0b9894447c864ab3b29a54a43dd86cb, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: _Project.Runtime::_Project.Develop.Runtime.UI.Common.CountView
+  _text: {fileID: 7879862370611412035}
+  _playsGainPunch: 1
+  _punchRoot: {fileID: 6670002210125999741}
 --- !u!1 &3419835826566139526
 GameObject:
   m_ObjectHideFlags: 0

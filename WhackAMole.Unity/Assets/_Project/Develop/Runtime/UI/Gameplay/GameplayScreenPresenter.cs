@@ -1,5 +1,4 @@
 using System.Threading;
-using _Project.Develop.Runtime.App.Gameplay;
 using _Project.Develop.Runtime.Gameplay.Run;
 using _Project.Develop.Runtime.UI.Core;
 using _Project.Develop.Runtime.UI.Popups;
@@ -7,25 +6,26 @@ using Cysharp.Threading.Tasks;
 
 namespace _Project.Develop.Runtime.UI.Gameplay
 {
-    public sealed class GameplayScreenPresenter : Presenter
+    public sealed class GameplayScreenPresenter : Presenter<GameplayScreenView>
     {
-        private readonly HudPresenter _hud;
+        private readonly IViewFactory _views;
+        private readonly IPresenterFactory _presenters;
         private readonly RunFinisher _finisher;
-        private readonly RunEndInput _input;
-        private readonly PopupService _popups;
+        private readonly IPopupService _popups;
 
-        public GameplayScreenPresenter(HudPresenter hud, RunFinisher finisher, RunEndInput input, PopupService popups)
+        public GameplayScreenPresenter(IViewFactory views, IPresenterFactory presenters, RunFinisher finisher,
+            IPopupService popups) : base(views)
         {
-            _hud = hud;
+            _views = views;
+            _presenters = presenters;
             _finisher = finisher;
-            _input = input;
             _popups = popups;
         }
 
-        protected override async UniTask OnShowAsync(CancellationToken cancellationToken)
+        protected override async UniTask InitializeInternalAsync(CancellationToken token)
         {
-            AttachChild(_hud);
-            await _hud.InitializeAndShowAsync(cancellationToken);
+            var hud = await _views.CreateAsync<HudView>("UI/Hud", View.transform, cancellationToken: token);
+            AttachChild(_presenters.Create<HudPresenter>(hud));
             _finisher.Finished += ShowResult;
         }
 
@@ -33,13 +33,12 @@ namespace _Project.Develop.Runtime.UI.Gameplay
 
         private async UniTask ShowResultAsync(RunResult result)
         {
-            PopupPresenter popup = await _popups.ShowAsync<ResultPresenter, ResultView>(
-                "UI/Result", (view, _) => new ResultPresenter(view, result, _input), Lifetime, dismissible: false);
-
+            var popup = await _popups.ShowPopupAsync<ResultPresenter>(
+                "UI/ResultPopup", new ResultPresenterParams(result), DisposeCancellation);
             if (popup != null)
                 AttachChild(popup);
         }
 
-        protected override void OnDispose() => _finisher.Finished -= ShowResult;
+        protected override void DisposeInternal() => _finisher.Finished -= ShowResult;
     }
 }

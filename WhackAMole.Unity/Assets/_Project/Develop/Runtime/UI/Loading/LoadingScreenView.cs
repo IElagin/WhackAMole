@@ -1,53 +1,54 @@
-using System.Threading;
-using Cysharp.Threading.Tasks;
+using _Project.Develop.Runtime.UI.Common;
+using _Project.Develop.Runtime.UI.Core;
 using PrimeTween;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace _Project.Develop.Runtime.UI.Loading
 {
-    public sealed class LoadingScreenView : MonoBehaviour
+    public sealed class LoadingScreenView : ViewBase
     {
+        private const float FADE_DURATION = 0.25f;
+        private const float PROGRESS_SPEED = 2f;
+
         [SerializeField] private CanvasGroup _curtain;
-        [SerializeField] private CanvasGroup _interface;
         [SerializeField] private Text _stage;
         [SerializeField] private Text _percent;
-        [SerializeField] private RectTransform _fill;
+        [SerializeField] private FillerView _progressBar;
 
-        private Tween _fade;
+        private float _target;
+        private float _shown;
+        public bool IsProgressSettled => Mathf.Approximately(_target, _shown);
 
         public void SetStage(string stage) => _stage.text = stage;
 
         public void SetProgress(float progress)
         {
-            _fill.anchorMax = new Vector2(progress, 1f);
-            _percent.text = $"{Mathf.RoundToInt(progress * 100f)}%";
+            _target = Mathf.Clamp01(progress);
+            if (_target <= _shown)
+                ApplyProgress(_target);
         }
 
-        public void Show()
+        private void Update()
         {
-            _fade.Stop();
-            _interface.interactable = false;
-            _curtain.blocksRaycasts = true;
+            if (!IsProgressSettled)
+                ApplyProgress(Mathf.MoveTowards(_shown, _target, PROGRESS_SPEED * Time.unscaledDeltaTime));
+        }
+
+        private void ApplyProgress(float value)
+        {
+            _shown = value;
+            _progressBar.SetInstant(value);
+            _percent.text = $"{Mathf.RoundToInt(value * 100f)}%";
+        }
+
+        public override void Show()
+        {
+            base.Show();
             _curtain.alpha = 1f;
-            EventSystem.current?.SetSelectedGameObject(null);
         }
 
-        public async UniTask HideAsync(CancellationToken token)
-        {
-            Tween fade = _fade = Tween.Alpha(_curtain, 0f, 0.18f, useUnscaledTime: true);
-            await UniTask.WaitWhile(() => fade.isAlive, cancellationToken: token);
-            token.ThrowIfCancellationRequested();
-
-            // Keep the graphic registered for raycasts in the very frame of the next Show.
-            if (_curtain.alpha == 0f)
-            {
-                _curtain.blocksRaycasts = false;
-                _interface.interactable = true;
-            }
-        }
-
-        private void OnDisable() => _fade.Stop();
+        public Sequence BuildHideAnimation() => Sequence.Create(useUnscaledTime: true)
+            .Group(Tween.Alpha(_curtain, 1f, 0f, FADE_DURATION, useUnscaledTime: true));
     }
 }

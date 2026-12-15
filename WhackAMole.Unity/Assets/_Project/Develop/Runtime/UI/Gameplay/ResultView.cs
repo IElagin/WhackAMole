@@ -1,10 +1,11 @@
+using _Project.Develop.Runtime.UI.Core;
 using System;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace _Project.Develop.Runtime.UI.Gameplay
 {
-    public sealed class ResultView : MonoBehaviour
+    public sealed class ResultView : ViewBase
     {
         [SerializeField] private Text _title;
         [SerializeField] private Text _summary;

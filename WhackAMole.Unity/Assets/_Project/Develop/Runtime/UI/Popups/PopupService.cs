@@ -7,65 +7,125 @@ using UnityEngine;
 
 namespace _Project.Develop.Runtime.UI.Popups
 {
-    // One instance per UI scope, even when the canvas survives a scene change.
-    public sealed class PopupService : IDisposable
+    public sealed class PopupService : IPopupService, IDisposable
     {
-        private readonly Dictionary<Type, PopupPresenter> _active = new();
+        private readonly IViewFactory _viewFactory;
+        private readonly IPresenterFactory _presenterFactory;
+        private readonly UIRoot _uiRoot;
         private readonly CancellationTokenSource _lifetime = new();
-        private readonly UIRoot _root;
-        private readonly ViewFactory _factory;
+        private readonly Dictionary<Type, PopupPresenter> _activePopups = new Dictionary<Type, PopupPresenter>();
 
-        public PopupService(UIRoot root, ViewFactory factory)
+        public PopupService(IViewFactory viewFactory, IPresenterFactory presenterFactory, UIRoot uiRoot)
         {
-            _root = root;
-            _factory = factory;
+            _viewFactory = viewFactory;
+            _presenterFactory = presenterFactory;
+            _uiRoot = uiRoot;
         }
 
-        public async UniTask<PopupPresenter> ShowAsync<TContent, TView>(
-            string address, Func<TView, Action, TContent> createContent, CancellationToken token,
-            bool dismissible = true)
-            where TContent : Presenter where TView : Component
+        public UniTask<Presenter> ShowPopupAsync<TContentPresenter>(
+            string popupAddress,
+            IPresenterParams presenterParams = null,
+            CancellationToken cancellationToken = default,
+            ContentShowTiming contentShowTiming = ContentShowTiming.WithOpen)
+            where TContentPresenter : Presenter
         {
-            Type key = typeof(TContent);
+            return ShowPopupInternalAsync<TContentPresenter>(
+                popupAddress, _uiRoot.PopupLayer, presenterParams, contentShowTiming, cancellationToken);
+        }
 
-            if (_lifetime.IsCancellationRequested || !_active.TryAdd(key, null))
-                return null;
-
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token, token);
-            PopupPresenter popup = null;
-
-            try
-            {
-                var shell = await _factory.CreateAsync<PopupView>("UI/Popup", _root.Popups, linked.Token);
-                popup = new PopupPresenter(shell, _factory, () => _active.Remove(key), dismissible);
-                _active[key] = popup;
-
-                // The shell owns the instantiated content view, including failed setup.
-                var view = await _factory.CreateAsync<TView>(address, shell.Content, linked.Token);
-                popup.SetContent(createContent(view, popup.Close));
-                await popup.InitializeAndShowAsync(linked.Token);
-                return popup;
-            }
-            catch
-            {
-                if (popup == null)
-                    _active.Remove(key);
-                else
-                    popup.Dispose();
-
-                throw;
-            }
+        public UniTask<Presenter> ShowErrorPopupAsync<TContentPresenter>(
+            string popupAddress,
+            IPresenterParams presenterParams = null,
+            CancellationToken cancellationToken = default,
+            ContentShowTiming contentShowTiming = ContentShowTiming.WithOpen)
+            where TContentPresenter : Presenter
+        {
+            return ShowPopupInternalAsync<TContentPresenter>(
+                popupAddress, _uiRoot.ErrorPopupLayer, presenterParams, contentShowTiming, cancellationToken);
         }
 
         public void Dispose()
         {
             _lifetime.Cancel();
-
-            foreach (PopupPresenter popup in new List<PopupPresenter>(_active.Values))
-                popup?.Dispose();
-
-            _active.Clear();
             _lifetime.Dispose();
+
+            foreach (PopupPresenter popupPresenter in new List<PopupPresenter>(_activePopups.Values))
+                popupPresenter?.Dispose();
+
+            _activePopups.Clear();
+        }
+
+        private async UniTask<Presenter> ShowPopupInternalAsync<TContentPresenter>(
+            string popupAddress,
+            Transform layer,
+            IPresenterParams presenterParams,
+            ContentShowTiming contentShowTiming,
+            CancellationToken cancellationToken)
+            where TContentPresenter : Presenter
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token, cancellationToken);
+            cancellationToken = linked.Token;
+            cancellationToken.ThrowIfCancellationRequested();
+            Type contentKey = typeof(TContentPresenter);
+
+            if (_activePopups.TryAdd(contentKey, null) == false)
+                return null;
+
+            PopupView popupView = null;
+            TContentPresenter contentPresenter = null;
+            PopupPresenter popupPresenter = null;
+
+            try
+            {
+                popupView = await _viewFactory.CreateAsync<PopupView>(
+                    popupAddress, layer, pool: false, cancellationToken);
+
+                contentPresenter = _presenterFactory.Create<TContentPresenter>(popupView.ContentView, presenterParams);
+                popupPresenter = _presenterFactory.Create<PopupPresenter>(
+                    popupView, new PopupPresenterParams(contentPresenter, contentShowTiming));
+
+                contentPresenter.AttachTo(popupPresenter);
+                _activePopups[contentKey] = popupPresenter;
+                SubscribeContentKeyRelease(contentKey, popupPresenter);
+
+                await popupPresenter.InitializeAndShowAsync(cancellationToken);
+
+                return popupPresenter;
+            }
+            catch
+            {
+                CleanupFailedShow(contentKey, popupView, contentPresenter, popupPresenter);
+                throw;
+            }
+        }
+
+        private void SubscribeContentKeyRelease(Type contentKey, PopupPresenter popupPresenter)
+        {
+            void OnDisposingStarted(Presenter presenter)
+            {
+                presenter.DisposingStarted -= OnDisposingStarted;
+                _activePopups.Remove(contentKey);
+            }
+
+            popupPresenter.DisposingStarted += OnDisposingStarted;
+        }
+
+        private void CleanupFailedShow(Type contentKey, PopupView popupView,
+            Presenter contentPresenter, PopupPresenter popupPresenter)
+        {
+            if (popupPresenter != null)
+            {
+                popupPresenter.Dispose();
+                return;
+            }
+
+            if (contentPresenter != null)
+                contentPresenter.Dispose();
+
+            if (popupView != null)
+                _viewFactory.Release(popupView);
+
+            _activePopups.Remove(contentKey);
         }
     }
 }

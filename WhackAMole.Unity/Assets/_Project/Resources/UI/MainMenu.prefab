@@ -92,7 +92,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &5990547825919482078
 RectTransform:
   m_ObjectHideFlags: 0
@@ -241,6 +241,7 @@ GameObject:
   - component: {fileID: 7478964110904094855}
   - component: {fileID: 5951551241955461899}
   - component: {fileID: 6107508502219373000}
+  - component: {fileID: 4541921328781307145}
   m_Layer: 5
   m_Name: Play
   m_TagString: Untagged
@@ -350,6 +351,19 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &4541921328781307145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1202429964609539073}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e305e32286574c498f9a5d8cf83b538, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: _Project.Runtime::_Project.Develop.Runtime.UI.Common.ButtonView
+  _button: {fileID: 6107508502219373000}
 --- !u!1 &1943199747372368281
 GameObject:
   m_ObjectHideFlags: 0
@@ -973,8 +987,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f4402b45fff344eeaa304fd3b316a81, type: 3}
   m_Name:
   m_EditorClassIdentifier: _Project.Runtime::_Project.Develop.Runtime.UI.MainMenu.MainMenuView
-  _gold: {fileID: 2097465043861400084}
-  _play: {fileID: 6107508502219373000}
+  _wallet: {fileID: 6728303758776815560}
+  _playButton: {fileID: 4541921328781307145}
 --- !u!1 &3110371036388963711
 GameObject:
   m_ObjectHideFlags: 0
@@ -1067,7 +1081,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2369697414135440995
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1217,7 +1231,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2598417768211261997
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1645,6 +1659,7 @@ GameObject:
   - component: {fileID: 7051642568962098450}
   - component: {fileID: 8823165437695333806}
   - component: {fileID: 7978108792739536316}
+  - component: {fileID: 6728303758776815560}
   m_Layer: 5
   m_Name: Wallet
   m_TagString: Untagged
@@ -1713,6 +1728,19 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 0.48
+--- !u!114 &6728303758776815560
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6318958910759736786}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20b39b79ad0934983bb10d716442185d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: _Project.Runtime::_Project.Develop.Runtime.UI.Wallet.MetaWalletView
+  _currencyContainer: {fileID: 7051642568962098450}
 --- !u!1 &6329506463512997775
 GameObject:
   m_ObjectHideFlags: 0

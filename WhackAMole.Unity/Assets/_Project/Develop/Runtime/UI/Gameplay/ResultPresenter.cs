@@ -6,41 +6,40 @@ using Cysharp.Threading.Tasks;
 
 namespace _Project.Develop.Runtime.UI.Gameplay
 {
-    public sealed class ResultPresenter : Presenter
+    public sealed class ResultPresenterParams : IPresenterParams
     {
-        private readonly ResultView _view;
-        private readonly RunResult _result;
+        public readonly RunResult Result;
+        public ResultPresenterParams(RunResult result) => Result = result;
+    }
+
+    public sealed class ResultPresenter : Presenter<ResultView, ResultPresenterParams>
+    {
         private readonly RunEndInput _input;
 
-        public ResultPresenter(ResultView view, RunResult result, RunEndInput input)
-        {
-            _view = view;
-            _result = result;
-            _input = input;
-        }
+        public ResultPresenter(IViewFactory views, RunEndInput input) : base(views) => _input = input;
 
-        protected override UniTask OnShowAsync(CancellationToken cancellationToken)
+        protected override UniTask InitializeInternalAsync(CancellationToken cancellationToken)
         {
-            if (_result.Won)
+            if (Params.Result.Won)
             {
-                _view.ShowVictory(_result.Reward);
-                _view.MenuRequested += _input.Confirm;
+                View.ShowVictory(Params.Result.Reward);
+                View.MenuRequested += _input.Confirm;
             }
             else
             {
-                _view.ShowDefeat();
-                _view.RetryRequested += _input.Confirm;
-                _view.MenuRequested += _input.Back;
+                View.ShowDefeat();
+                View.RetryRequested += _input.Confirm;
+                View.MenuRequested += _input.Back;
             }
 
             return UniTask.CompletedTask;
         }
 
-        protected override void OnDispose()
+        protected override void DisposeInternal()
         {
-            _view.RetryRequested -= _input.Confirm;
-            _view.MenuRequested -= _input.Back;
-            _view.MenuRequested -= _input.Confirm;
+            View.RetryRequested -= _input.Confirm;
+            View.MenuRequested -= _input.Back;
+            View.MenuRequested -= _input.Confirm;
         }
     }
 }

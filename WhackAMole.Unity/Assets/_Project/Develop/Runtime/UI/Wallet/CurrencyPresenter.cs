@@ -1,36 +1,40 @@
 using System;
 using System.Threading;
+using _Project.Develop.Runtime.Infrastructure.ConfigsService;
 using _Project.Develop.Runtime.UI.Core;
-using _Project.Develop.Runtime.Utils.Reactive;
+using _Project.Develop.Runtime.UI.Common;
 using Cysharp.Threading.Tasks;
 
 namespace _Project.Develop.Runtime.UI.Wallet
 {
-    public sealed class CurrencyPresenter : Presenter
+    public sealed class CurrencyPresenter : Presenter<ResourceView, CurrencyPresenterParams>
     {
-        private readonly IReadOnlyVariable<int> _currency;
-        private readonly Action<int, bool> _render;
-        private IDisposable _subscription;
-        private bool _hasValue;
+        private readonly ConfigsProviderService _configs;
 
-        public CurrencyPresenter(IReadOnlyVariable<int> currency, Action<int, bool> render)
+        private IDisposable _amountSubscription;
+
+        public CurrencyPresenter(
+            ConfigsProviderService configs,
+            IViewFactory viewFactory)
+            : base(viewFactory)
         {
-            _currency = currency;
-            _render = render;
+            _configs = configs;
         }
 
-        protected override UniTask OnShowAsync(CancellationToken cancellationToken)
+        protected override UniTask InitializeInternalAsync(CancellationToken cancellationToken)
         {
-            _subscription = _currency.Subscribe(OnCurrencyChanged);
+            View.SetIcon(_configs.GetConfig<CurrencyPresentationCatalog>().GetIcon(Params.Currency));
+
+            _amountSubscription = Params.Amount.Subscribe(OnAmountChanged);
+
             return UniTask.CompletedTask;
         }
 
-        protected override void OnDispose() => _subscription?.Dispose();
-
-        private void OnCurrencyChanged(int value)
+        protected override void DisposeInternal()
         {
-            _render(value, _hasValue);
-            _hasValue = true;
+            _amountSubscription?.Dispose();
         }
+
+        private void OnAmountChanged(int amount) => View.SetAmountAnimated(amount);
     }
 }

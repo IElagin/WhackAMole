@@ -7,6 +7,7 @@ using _Project.Develop.Runtime.UI.Loading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using VContainer.Unity;
+using _Project.Develop.Runtime.UI.Core;
 
 namespace _Project.Develop.Runtime.App.Bootstrap
 {
@@ -16,6 +17,7 @@ namespace _Project.Develop.Runtime.App.Bootstrap
         private const float STARTUP_SHARE = 0.5f;
         private const int TARGET_FRAME_RATE = 60;
 
+        private readonly GlobalUIScope _globalUI;
         private readonly FlowRunner _runner;
         private readonly AppStartupSteps _startupSteps;
         private readonly GameNavigation _gameNavigation;
@@ -23,12 +25,14 @@ namespace _Project.Develop.Runtime.App.Bootstrap
         private readonly LoadingScreenModel _loadingModel;
 
         public AppBootstrap(
+            GlobalUIScope globalUI,
             FlowRunner runner,
             AppStartupSteps startupSteps,
             GameNavigation gameNavigation,
             ILoadingScreen loadingScreen,
             LoadingScreenModel loadingModel)
         {
+            _globalUI = globalUI;
             _runner = runner;
             _startupSteps = startupSteps;
             _gameNavigation = gameNavigation;
@@ -39,6 +43,7 @@ namespace _Project.Develop.Runtime.App.Bootstrap
         public async UniTask StartAsync(CancellationToken cancellationToken)
         {
             SetupApp();
+            await _globalUI.ActivateAsync(cancellationToken);
 
             try
             {

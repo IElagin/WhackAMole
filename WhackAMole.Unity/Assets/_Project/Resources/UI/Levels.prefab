@@ -291,8 +291,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3e9b68710997e441b9c39d964870d4fe, type: 3}
   m_Name:
   m_EditorClassIdentifier: _Project.Runtime::_Project.Develop.Runtime.UI.MainMenu.LevelSelectView
-  _template: {fileID: 2225880607615538388}
-  _back: {fileID: 7343742107805932450}
+  _levelsContainer: {fileID: 5383012361929877611}
 --- !u!1 &1093765179661865276
 GameObject:
   m_ObjectHideFlags: 0
@@ -384,6 +383,7 @@ GameObject:
   - component: {fileID: 3521036653238693496}
   - component: {fileID: 3755533277374398826}
   - component: {fileID: 7343742107805932450}
+  - component: {fileID: 6416044744802474009}
   m_Layer: 5
   m_Name: Back
   m_TagString: Untagged
@@ -493,6 +493,19 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &6416044744802474009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1347619648854061205}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e305e32286574c498f9a5d8cf83b538, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: _Project.Runtime::_Project.Develop.Runtime.UI.Common.ButtonView
+  _button: {fileID: 7343742107805932450}
 --- !u!1 &2564699066267229911
 GameObject:
   m_ObjectHideFlags: 0

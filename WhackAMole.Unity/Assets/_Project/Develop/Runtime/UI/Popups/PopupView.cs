@@ -1,52 +1,72 @@
 using System;
-using System.Threading;
-using Cysharp.Threading.Tasks;
+using _Project.Develop.Runtime.UI.Common;
+using _Project.Develop.Runtime.UI.Core;
 using PrimeTween;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace _Project.Develop.Runtime.UI.Popups
 {
-    public sealed class PopupView : MonoBehaviour
+    public sealed class PopupView : ViewBase
     {
-        [SerializeField] private CanvasGroup _group;
-        [SerializeField] private Button _background;
-        [SerializeField] private RectTransform _content;
-
-        private Tween _animation;
-
         public event Action CloseRequested;
-        public RectTransform Content => _content;
 
-        private void OnEnable() => _background.onClick.AddListener(RequestClose);
+        [SerializeField] private CanvasGroup _group;
+        [SerializeField] private Transform _body;
+        [SerializeField] private ViewBase _contentView;
+        [SerializeField] private ButtonView _closeButton;
+        [SerializeField] private ButtonView _anticlicker;
+        [SerializeField] private PopupAnimationType _openAnimation;
+        [SerializeField] private PopupAnimationType _closeAnimation;
+        [SerializeField] private CanvasGroup _anticlickerCanvasGroup;
+        [SerializeField] private AnticlickerAnimationType _anticlickerAnimation;
 
-        private void OnDisable()
+        public IView ContentView => _contentView;
+
+        public void SetCloseInteractable(bool isInteractable)
         {
-            _background.onClick.RemoveListener(RequestClose);
-            _animation.Stop();
+            _group.interactable = isInteractable;
+            if (_closeButton != null)
+                _closeButton.SetInteractable(isInteractable);
+
+            if (_anticlicker != null)
+                _anticlicker.SetInteractable(isInteractable);
         }
 
-        private void RequestClose() => CloseRequested?.Invoke();
-
-        public UniTask ShowAsync(CancellationToken token)
+        public override void Show()
         {
-            _group.interactable = true;
-            _animation = Tween.Alpha(_group, 0f, 1f, 0.2f, useUnscaledTime: true);
-            return WaitAsync(_animation, token);
+            _group.alpha = 1f;
+            base.Show();
         }
 
-        public UniTask HideAsync(CancellationToken token)
+        public Sequence BuildOpenAnimation()
         {
-            _group.interactable = false;
+            Sequence open = PopupAnimationCreator.BuildOpen(_body, _openAnimation);
 
-            if (_animation.isAlive)
-                _animation.Complete();
+            if (_anticlickerCanvasGroup != null)
+                open.Group(PopupAnimationCreator.BuildAnticlickerOpen(_anticlickerCanvasGroup, _anticlickerAnimation));
 
-            _animation = Tween.Alpha(_group, 0f, 0.12f, useUnscaledTime: true);
-            return WaitAsync(_animation, token);
+            return open;
         }
 
-        private static UniTask WaitAsync(Tween animation, CancellationToken token) =>
-            UniTask.WaitWhile(() => animation.isAlive, cancellationToken: token);
+        public Sequence BuildCloseAnimation()
+        {
+            Sequence close = PopupAnimationCreator.BuildClose(_body, _closeAnimation);
+
+            if (_anticlickerCanvasGroup != null)
+                close.Group(PopupAnimationCreator.BuildAnticlickerClose(_anticlickerCanvasGroup, _anticlickerAnimation));
+
+            return close;
+        }
+
+        private void Awake()
+        {
+            if (_closeButton != null)
+                _closeButton.Pressed += OnCloseSourcePressed;
+
+            if (_anticlicker != null)
+                _anticlicker.Pressed += OnCloseSourcePressed;
+        }
+
+        private void OnCloseSourcePressed() => CloseRequested?.Invoke();
     }
 }

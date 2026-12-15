@@ -16,6 +16,8 @@ namespace _Project.Develop.Runtime.Meta.Features.Economy
                 _amounts[currency] = new ReactiveVariable<int>();
         }
 
+        public IEnumerable<CurrencyId> Currencies => _amounts.Keys;
+
         public int Get(CurrencyId currency) => _amounts[currency].Value;
 
         public IReadOnlyVariable<int> GetVariable(CurrencyId currency) => _amounts[currency];

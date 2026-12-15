@@ -21,6 +21,8 @@ using _Project.Develop.Runtime.Meta.Features.Progress;
 using _Project.Develop.Runtime.Meta.SaveData;
 using _Project.Develop.Runtime.UI.Core;
 using _Project.Develop.Runtime.UI.Loading;
+using _Project.Develop.Runtime.UI.Assets;
+using _Project.Develop.Runtime.UI.Wallet;
 using VContainer;
 using VContainer.Unity;
 
@@ -60,8 +62,11 @@ namespace _Project.Develop.Runtime.App.Root
             var root = UnityEngine.Resources.Load<UIRoot>("UI/UIRoot");
             builder.RegisterComponentInNewPrefab(root, Lifetime.Singleton).DontDestroyOnLoad();
             builder.Register<LoadingScreenModel>(Lifetime.Singleton);
-            builder.Register<ILoadingScreen, LoadingScreenCoordinator>(Lifetime.Singleton);
-            builder.Register<ViewFactory>(Lifetime.Singleton);
+            builder.Register<LoadingScreenCoordinator>(Lifetime.Singleton).AsSelf().As<ILoadingScreen>();
+            builder.Register<IAssetsLoader, ResourcesAssetsLoader>(Lifetime.Singleton);
+            builder.InstallViewCore("Global");
+            builder.Register<LoadingScreenPresenter>(Lifetime.Transient);
+            builder.Register<GlobalUIScope>(Lifetime.Singleton);
         }
 
         private void InstallNavigation(IContainerBuilder builder)
@@ -116,6 +121,7 @@ namespace _Project.Develop.Runtime.App.Root
             builder.Register<IConfigLoader, ResourcesConfigLoader>(Lifetime.Singleton)
                 .WithParameter<IReadOnlyDictionary<Type, string>>(new Dictionary<Type, string>
                 {
+                    [typeof(CurrencyPresentationCatalog)] = "Configs/CurrencyPresentationCatalog",
                     [typeof(GameNavigationConfig)] = "Configs/GameNavigationConfig",
                     [typeof(GameConfig)] = "Configs/GameConfig",
                     [typeof(LevelsConfig)] = "Configs/LevelsConfig",

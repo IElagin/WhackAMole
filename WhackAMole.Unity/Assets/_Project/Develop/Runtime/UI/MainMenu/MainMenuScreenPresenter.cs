@@ -1,6 +1,4 @@
 using System.Threading;
-using _Project.Develop.Runtime.App.MainMenu;
-using _Project.Develop.Runtime.Meta.Features.Economy;
 using _Project.Develop.Runtime.UI.Core;
 using _Project.Develop.Runtime.UI.Popups;
 using _Project.Develop.Runtime.UI.Wallet;
@@ -8,52 +6,38 @@ using Cysharp.Threading.Tasks;
 
 namespace _Project.Develop.Runtime.UI.MainMenu
 {
-    public sealed class MainMenuScreenPresenter : Presenter
+    public sealed class MainMenuScreenPresenter : Presenter<MainMenuView>
     {
-        private readonly WalletService _wallet;
-        private readonly LevelSelector _selector;
-        private readonly UIRoot _root;
-        private readonly ViewFactory _factory;
-        private readonly PopupService _popups;
-        private MainMenuView _view;
+        private readonly IPresenterFactory _presenters;
+        private readonly IPopupService _popups;
 
-        public MainMenuScreenPresenter(WalletService wallet, LevelSelector selector, UIRoot root,
-            ViewFactory factory, PopupService popups)
+        public MainMenuScreenPresenter(IViewFactory views, IPresenterFactory presenters, IPopupService popups) : base(views)
         {
-            _wallet = wallet;
-            _selector = selector;
-            _root = root;
-            _factory = factory;
+            _presenters = presenters;
             _popups = popups;
         }
 
-        protected override async UniTask OnShowAsync(CancellationToken cancellationToken)
+        protected override UniTask InitializeInternalAsync(CancellationToken token)
         {
-            _view = await _factory.CreateAsync<MainMenuView>("UI/MainMenu", _root.Screens, cancellationToken);
-            var currency = new CurrencyPresenter(_wallet.GetVariable(CurrencyId.Gold), _view.SetGold);
-            AttachChild(currency);
-            await currency.InitializeAndShowAsync(cancellationToken);
-            _view.PlayRequested += ShowLevels;
+            AttachChild(_presenters.Create<MetaWalletPresenter>(View.Wallet));
+            View.Play.Pressed += ShowLevels;
+            return UniTask.CompletedTask;
         }
 
-        private void ShowLevels() => ShowLevelsAsync().Forget();
-
-        private async UniTask ShowLevelsAsync()
+        protected override void DisposeInternal()
         {
-            PopupPresenter popup = await _popups.ShowAsync<LevelSelectPresenter, LevelSelectView>(
-                "UI/Levels", (view, close) => new LevelSelectPresenter(view, _selector, close), Lifetime);
+            View.Play.Pressed -= ShowLevels;
+        }
 
+        private void ShowLevels() => OpenAsync<LevelSelectPresenter>("UI/LevelSelectionPopup").Forget();
+
+        private async UniTask OpenAsync<T>(string address, ContentShowTiming timing = ContentShowTiming.WithOpen)
+            where T : Presenter
+        {
+            Presenter popup = await _popups.ShowPopupAsync<T>(
+                address, cancellationToken: DisposeCancellation, contentShowTiming: timing);
             if (popup != null)
                 AttachChild(popup);
-        }
-
-        protected override void OnDispose()
-        {
-            if (_view == null)
-                return;
-
-            _view.PlayRequested -= ShowLevels;
-            _factory.Release(_view);
         }
     }
 }

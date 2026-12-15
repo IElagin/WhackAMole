@@ -1,70 +1,86 @@
 using System;
 using System.Threading;
 using _Project.Develop.Runtime.UI.Core;
+using _Project.Develop.Runtime.UI.Common;
 using Cysharp.Threading.Tasks;
+using PrimeTween;
 
 namespace _Project.Develop.Runtime.UI.Popups
 {
-    public sealed class PopupPresenter : Presenter
+    public sealed class PopupPresenter : Presenter<PopupView, PopupPresenterParams>
     {
-        private readonly PopupView _view;
-        private readonly ViewFactory _factory;
-        private readonly Action _releaseKey;
-        private readonly bool _dismissible;
-        private Presenter _content;
+        private Sequence _currentAnimation;
         private bool _closing;
 
-        public PopupPresenter(PopupView view, ViewFactory factory, Action releaseKey, bool dismissible)
+        public PopupPresenter(IViewFactory viewFactory)
+            : base(viewFactory)
         {
-            _view = view;
-            _factory = factory;
-            _releaseKey = releaseKey;
-            _dismissible = dismissible;
         }
 
-        public void SetContent(Presenter content)
+        protected override UniTask InitializeInternalAsync(CancellationToken cancellationToken)
         {
-            _content = content;
-            AttachChild(content);
+            Params.ContentPresenter.DisposingStarted += OnContentDisposingStarted;
+            View.CloseRequested += OnCloseRequested;
+            return UniTask.CompletedTask;
         }
 
-        protected override async UniTask OnShowAsync(CancellationToken cancellationToken)
+        protected override async UniTask ShowInternalAsync(CancellationToken cancellationToken)
         {
-            await _content.InitializeAndShowAsync(cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
+            View.SetCloseInteractable(true);
 
-            if (_dismissible)
-                _view.CloseRequested += Close;
+            switch (Params.ContentShowTiming)
+            {
+                case ContentShowTiming.WithOpen:
+                    _currentAnimation = View.BuildOpenAnimation();
 
-            await _view.ShowAsync(cancellationToken);
+                    await UniTask.WhenAll(
+                        Params.ContentPresenter.ShowAsync(cancellationToken),
+                        _currentAnimation.ToUniTask(completeOnCancel: true, cancellationToken));
+                    break;
+
+                case ContentShowTiming.AfterOpen:
+                    _currentAnimation = View.BuildOpenAnimation();
+                    await _currentAnimation.ToUniTask(completeOnCancel: true, cancellationToken);
+
+                    await Params.ContentPresenter.ShowAsync(cancellationToken);
+                    break;
+
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(Params.ContentShowTiming), Params.ContentShowTiming, null);
+            }
         }
 
-        public void Close()
+        protected override async UniTask HideInternalAsync(CancellationToken cancellationToken)
+        {
+            View.SetCloseInteractable(false);
+
+            _currentAnimation = View.BuildCloseAnimation();
+            await _currentAnimation.ToUniTask(cancellationToken: cancellationToken);
+        }
+
+        protected override void DisposeInternal()
+        {
+            Params.ContentPresenter.DisposingStarted -= OnContentDisposingStarted;
+            View.CloseRequested -= OnCloseRequested;
+
+            if (_currentAnimation.isAlive)
+                _currentAnimation.Complete();
+        }
+
+        private void OnContentDisposingStarted(Presenter contentPresenter)
+        {
+            contentPresenter.DisposingStarted -= OnContentDisposingStarted;
+            OnCloseRequested();
+        }
+
+        private void OnCloseRequested()
         {
             if (_closing || IsDisposed)
                 return;
 
             _closing = true;
-            CloseAsync().Forget();
-        }
-
-        private async UniTask CloseAsync()
-        {
-            try
-            {
-                await _view.HideAsync(Lifetime);
-            }
-            finally
-            {
-                Dispose();
-            }
-        }
-
-        protected override void OnDispose()
-        {
-            _releaseKey();
-            _view.CloseRequested -= Close;
-            _factory.Release(_view);
+            View.SetCloseInteractable(false);
+            HideAndDisposeAsync(CancellationToken.None).Forget();
         }
     }
 }

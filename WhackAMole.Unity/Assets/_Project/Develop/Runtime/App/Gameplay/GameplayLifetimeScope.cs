@@ -23,10 +23,15 @@ namespace _Project.Develop.Runtime.App.Gameplay
             InstallStartupSteps(builder);
 
             builder.RegisterComponent(_holeGrid);
-            builder.Register<PopupService>(Lifetime.Scoped);
-            builder.Register<HudPresenter>(Lifetime.Transient);
+            builder.InstallViewCore("Gameplay");
+            builder.Register<PopupService>(Lifetime.Scoped).AsSelf().As<IPopupService>();
+            builder.Register<PopupPresenter>(Lifetime.Transient);
             builder.Register<GameplayScreenPresenter>(Lifetime.Transient);
-            builder.Register<ScreenCoordinator<GameplayScreenPresenter>>(Lifetime.Scoped);
+            builder.Register<ScreenCoordinator<GameplayScreenPresenter>>(Lifetime.Scoped)
+                .WithParameter(new ScreenSource("UI/Gameplay"));
+            builder.Register<SceneUIScope<GameplayScreenPresenter>>(Lifetime.Scoped);
+            builder.Register<HudPresenter>(Lifetime.Transient);
+            builder.Register<ResultPresenter>(Lifetime.Transient);
 
             builder.Register<CurrentLevel>(Lifetime.Singleton);
             builder.Register<GameplayConsole>(Lifetime.Singleton);

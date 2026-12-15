@@ -19,7 +19,7 @@ namespace _Project.Develop.Runtime.App.Gameplay
         {
             new FlowStep(_factory.Create<LoadMolePrefabStep>(), 1f),
             new FlowStep(_factory.Create<BuildMoleFieldStep>(), 1f),
-            new FlowStep(_factory.Create<ScreenCoordinator<GameplayScreenPresenter>>(), 1f),
+            new FlowStep(_factory.Create<SceneUIScope<GameplayScreenPresenter>>(), 1f),
         };
     }
 }

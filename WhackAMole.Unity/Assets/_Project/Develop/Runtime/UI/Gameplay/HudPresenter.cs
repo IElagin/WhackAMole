@@ -8,57 +8,43 @@ using Cysharp.Threading.Tasks;
 
 namespace _Project.Develop.Runtime.UI.Gameplay
 {
-    public sealed class HudPresenter : Presenter
+    public sealed class HudPresenter : Presenter<HudView>
     {
         private readonly CurrentLevel _level;
         private readonly RunSession _session;
         private readonly GameplayRunLoop _loop;
-        private readonly UIRoot _root;
-        private readonly ViewFactory _factory;
-
-        private HudView _view;
         private IDisposable _hits;
         private IDisposable _lives;
-        private bool _hasHits;
 
-        public HudPresenter(CurrentLevel level, RunSession session, GameplayRunLoop loop, UIRoot root, ViewFactory factory)
+        public HudPresenter(CurrentLevel level, RunSession session, GameplayRunLoop loop, IViewFactory factory)
+            : base(factory)
         {
             _level = level;
             _session = session;
             _loop = loop;
-            _root = root;
-            _factory = factory;
         }
 
-        protected override async UniTask OnShowAsync(CancellationToken cancellationToken)
+        protected override UniTask InitializeInternalAsync(CancellationToken token)
         {
-            _view = await _factory.CreateAsync<HudView>("UI/Hud", _root.Screens, cancellationToken);
-            _view.Hide();
             _loop.Started += OnRunStarted;
+            return UniTask.CompletedTask;
         }
 
         // PlayingRunState resets the session during Enter. Subscribe only after it returns.
         private void OnRunStarted()
         {
             LevelConfig config = _level.Config;
-            _view.Initialize(_level.Number, config.Rows * config.Columns, _session.RequiredHits);
-            _hits = _session.HitsVariable.Subscribe(OnHitsChanged);
-            _lives = _session.LivesVariable.Subscribe(_view.SetLives);
-            _view.Show();
+            View.Initialize(_level.Number, config.Rows * config.Columns, _session.RequiredHits);
+            _hits = _session.HitsVariable.Subscribe(View.SetHits);
+            _lives = _session.LivesVariable.Subscribe(View.SetLives);
+            View.BeginRun();
         }
 
-        private void OnHitsChanged(int value)
-        {
-            _view.SetHits(value, _hasHits);
-            _hasHits = true;
-        }
-
-        protected override void OnDispose()
+        protected override void DisposeInternal()
         {
             _loop.Started -= OnRunStarted;
             _hits?.Dispose();
             _lives?.Dispose();
-            _factory.Release(_view);
         }
     }
 }

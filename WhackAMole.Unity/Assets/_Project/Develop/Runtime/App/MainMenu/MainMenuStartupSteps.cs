@@ -16,7 +16,7 @@ namespace _Project.Develop.Runtime.App.MainMenu
 
         public IReadOnlyList<FlowStep> Build() => new[]
         {
-            new FlowStep(_factory.Create<ScreenCoordinator<MainMenuScreenPresenter>>()),
+            new FlowStep(_factory.Create<SceneUIScope<MainMenuScreenPresenter>>()),
         };
     }
 }

@@ -1,37 +1,41 @@
 using System;
 using System.Threading;
+using _Project.Develop.Runtime.UI.Common;
 using _Project.Develop.Runtime.UI.Core;
 using Cysharp.Threading.Tasks;
+using PrimeTween;
 
 namespace _Project.Develop.Runtime.UI.Loading
 {
-    public sealed class LoadingScreenPresenter : Presenter
+    public sealed class LoadingScreenPresenter : Presenter<LoadingScreenView>
     {
         private readonly LoadingScreenModel _model;
-        private readonly LoadingScreenView _view;
         private IDisposable _stage;
         private IDisposable _progress;
+        private Sequence _currentAnimation;
 
-        public LoadingScreenPresenter(LoadingScreenModel model, LoadingScreenView view)
-        {
-            _model = model;
-            _view = view;
-        }
+        public LoadingScreenPresenter(IViewFactory views, LoadingScreenModel model) : base(views) => _model = model;
 
-        protected override UniTask OnShowAsync(CancellationToken cancellationToken)
+        protected override UniTask InitializeInternalAsync(CancellationToken token)
         {
-            _stage = _model.Stage.Subscribe(_view.SetStage);
-            _progress = _model.Progress.Subscribe(_view.SetProgress);
-            _view.Show();
+            _stage = _model.Stage.Subscribe(View.SetStage);
+            _progress = _model.Progress.Subscribe(View.SetProgress);
             return UniTask.CompletedTask;
         }
 
-        public UniTask HideAsync() => _view.HideAsync(Lifetime);
+        protected override async UniTask HideInternalAsync(CancellationToken token)
+        {
+            await UniTask.WaitUntil(() => View.IsProgressSettled, cancellationToken: token);
+            _currentAnimation = View.BuildHideAnimation();
+            await _currentAnimation.ToUniTask(cancellationToken: token);
+        }
 
-        protected override void OnDispose()
+        protected override void DisposeInternal()
         {
             _progress?.Dispose();
             _stage?.Dispose();
+            if (_currentAnimation.isAlive)
+                _currentAnimation.Complete();
         }
     }
 }

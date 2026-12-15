@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 3132230091312181286}
   - component: {fileID: 2483749049669046061}
   - component: {fileID: 8938090674811438907}
+  - component: {fileID: 7276353215236573128}
+  - component: {fileID: 8002175045017388518}
   m_Layer: 5
   m_Name: Backdrop
   m_TagString: Untagged
@@ -120,6 +122,31 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &7276353215236573128
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1538478727406105519}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e305e32286574c498f9a5d8cf83b538, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: _Project.Runtime::_Project.Develop.Runtime.UI.Common.ButtonView
+  _button: {fileID: 8938090674811438907}
+--- !u!225 &8002175045017388518
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1538478727406105519}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &4080476960863265203
 GameObject:
   m_ObjectHideFlags: 0
@@ -219,5 +246,11 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: _Project.Runtime::_Project.Develop.Runtime.UI.Popups.PopupView
   _group: {fileID: 2718603717523084079}
-  _background: {fileID: 8938090674811438907}
-  _content: {fileID: 1846167950475877423}
+  _body: {fileID: 1846167950475877423}
+  _contentView: {fileID: 0}
+  _closeButton: {fileID: 0}
+  _anticlicker: {fileID: 7276353215236573128}
+  _openAnimation: 0
+  _closeAnimation: 0
+  _anticlickerCanvasGroup: {fileID: 8002175045017388518}
+  _anticlickerAnimation: 0
