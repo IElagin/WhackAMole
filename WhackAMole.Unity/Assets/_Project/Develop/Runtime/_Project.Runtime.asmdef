@@ -6,6 +6,8 @@
         "_Project.Utils",
         "VContainer",
         "Unity.InputSystem",
+        "UnityEngine.UI",
+        "PrimeTween.Runtime",
         "UniTask"
     ],
     "includePlatforms": [],
