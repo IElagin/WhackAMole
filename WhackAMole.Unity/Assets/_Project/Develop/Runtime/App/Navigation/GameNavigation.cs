@@ -12,18 +12,18 @@ namespace _Project.Develop.Runtime.App.Navigation
     {
         private readonly GameTransitionService _transitionService;
         private readonly ConfigsProviderService _configsProviderService;
-        private readonly FlowProgressLog _progressLog;
+        private readonly ILoadingScreen _loadingScreen;
 
         private GameNavigationConfig _config;
 
         public GameNavigation(
             GameTransitionService transitionService,
             ConfigsProviderService configsProviderService,
-            FlowProgressLog progressLog)
+            ILoadingScreen loadingScreen)
         {
             _transitionService = transitionService;
             _configsProviderService = configsProviderService;
-            _progressLog = progressLog;
+            _loadingScreen = loadingScreen;
         }
 
         private GameNavigationConfig Config
@@ -37,16 +37,19 @@ namespace _Project.Develop.Runtime.App.Navigation
             }
         }
 
-        public void OpenMainMenu() => SwitchTo(Config.MainMenuSceneKey, null);
+        public void OpenMainMenu() => OpenMainMenu(_loadingScreen);
+
+        public void OpenMainMenu(IFlowProgress progress) =>
+            SwitchTo(Config.MainMenuSceneKey, null, progress);
 
         public void OpenGameplay(int levelNumber) =>
-            SwitchTo(Config.GameplaySceneKey, new GameplayArgs(levelNumber));
+            SwitchTo(Config.GameplaySceneKey, new GameplayArgs(levelNumber), _loadingScreen);
 
-        private void SwitchTo(string sceneKey, IInputSceneArgs sceneArgs)
+        private void SwitchTo(string sceneKey, IInputSceneArgs sceneArgs, IFlowProgress progress)
         {
             // The transition must survive unloading the scene that requested it.
             _transitionService
-                .SwitchToAsync(sceneKey, sceneArgs, _progressLog, Application.exitCancellationToken)
+                .SwitchToAsync(sceneKey, sceneArgs, progress, Application.exitCancellationToken)
                 .Forget();
         }
     }

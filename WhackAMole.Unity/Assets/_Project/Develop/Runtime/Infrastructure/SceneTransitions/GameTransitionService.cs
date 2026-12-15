@@ -3,7 +3,6 @@ using System.Threading;
 using _Project.Develop.Runtime.Infrastructure.Flow;
 using _Project.Develop.Runtime.Infrastructure.SceneManagement;
 using Cysharp.Threading.Tasks;
-using UnityEngine;
 using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
@@ -15,11 +14,13 @@ namespace _Project.Develop.Runtime.Infrastructure.SceneTransitions
         private const float SCENE_LOAD_SHARE = 0.3f;
 
         private readonly ScenesService _scenesService;
+        private readonly ILoadingScreen _loadingScreen;
         private bool _isRunning;
 
-        public GameTransitionService(ScenesService scenesService)
+        public GameTransitionService(ScenesService scenesService, ILoadingScreen loadingScreen)
         {
             _scenesService = scenesService;
+            _loadingScreen = loadingScreen;
         }
 
         public async UniTask SwitchToAsync(
@@ -29,45 +30,53 @@ namespace _Project.Develop.Runtime.Infrastructure.SceneTransitions
             CancellationToken cancellationToken)
         {
             if (_isRunning)
-            {
-                Debug.LogWarning($"Transition is already running, switch to {sceneKey} ignored");
                 return;
-            }
 
             _isRunning = true;
             ISceneBootstrap bootstrap;
 
             try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                progress.SetStage($"Loading scene {sceneKey}");
+                await _loadingScreen.ShowAsync(cancellationToken);
+                progress.SetStage("Загрузка сцены");
                 progress.Report(0f);
 
                 Scene scene = await _scenesService.SwitchToAsync(
                     sceneKey, cancellationToken, sceneArgs, new RangeProgress(progress, 0f, SCENE_LOAD_SHARE));
 
                 cancellationToken.ThrowIfCancellationRequested();
-                bootstrap = ResolveBootstrap(scene, sceneKey);
+                LifetimeScope scope = ResolveScope(scene, sceneKey);
+                bootstrap = scope.Container.Resolve<ISceneBootstrap>();
 
-                await bootstrap.InitializeAsync(new RangeProgress(progress, SCENE_LOAD_SHARE, 1f), cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
+                using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(
+                    cancellationToken, scope.destroyCancellationToken);
+                await bootstrap.InitializeAsync(new RangeProgress(progress, SCENE_LOAD_SHARE, 1f), lifetime.Token);
+                lifetime.Token.ThrowIfCancellationRequested();
             }
             finally
             {
-                _isRunning = false;
+                try
+                {
+                    await _loadingScreen.HideAsync();
+                }
+                finally
+                {
+                    _isRunning = false;
+                }
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             bootstrap.Run();
         }
 
-        private static ISceneBootstrap ResolveBootstrap(Scene scene, string sceneKey)
+        private static LifetimeScope ResolveScope(Scene scene, string sceneKey)
         {
             LifetimeScope scope = LifetimeScope.Find<LifetimeScope>(scene);
 
             if (scope == null || scope.Container == null)
                 throw new InvalidOperationException($"Scene '{sceneKey}' has no built LifetimeScope.");
 
-            return scope.Container.Resolve<ISceneBootstrap>();
+            return scope;
         }
     }
 }

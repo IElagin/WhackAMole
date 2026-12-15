@@ -1,3 +1,4 @@
+using System;
 using _Project.Develop.Runtime.Gameplay.Levels;
 
 namespace _Project.Develop.Runtime.Gameplay.Run
@@ -10,6 +11,9 @@ namespace _Project.Develop.Runtime.Gameplay.Run
         {
             _currentLevel = currentLevel;
         }
+
+        public event Action<int> HitsChanged;
+        public event Action<int> LivesChanged;
 
         public int Hits { get; private set; }
 
@@ -34,8 +38,13 @@ namespace _Project.Develop.Runtime.Gameplay.Run
         {
             Hits++;
             Gold += _currentLevel.Config.GoldPerHit;
+            HitsChanged?.Invoke(Hits);
         }
 
-        public void LoseLife() => Lives--;
+        public void LoseLife()
+        {
+            Lives--;
+            LivesChanged?.Invoke(Lives);
+        }
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using _Project.Develop.Runtime.Gameplay.Levels;
 using _Project.Develop.Runtime.Gameplay.Moles;
 using _Project.Develop.Runtime.Infrastructure.DataManagement.DataProviders;
@@ -33,6 +34,8 @@ namespace _Project.Develop.Runtime.Gameplay.Run
             _field = field;
         }
 
+        public event Action<RunResult> Finished;
+
         public void Win(int runGold)
         {
             _field.HideAll();
@@ -44,6 +47,7 @@ namespace _Project.Develop.Runtime.Gameplay.Run
             _playerData.SaveAsync().Forget();
 
             _console.Victory(_currentLevel.Number, runGold, _wallet.Get(CurrencyId.Gold));
+            Finished?.Invoke(new RunResult(true, runGold));
         }
 
         public void Lose(int runGold)
@@ -51,6 +55,7 @@ namespace _Project.Develop.Runtime.Gameplay.Run
             _field.HideAll();
 
             _console.Defeat(runGold);
+            Finished?.Invoke(new RunResult(false, 0));
         }
     }
 }

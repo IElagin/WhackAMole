@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using _Project.Develop.Runtime.App.Navigation;
 using _Project.Develop.Runtime.Infrastructure.Flow;
+using _Project.Develop.Runtime.Infrastructure.SceneTransitions;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using VContainer.Unity;
@@ -11,23 +12,24 @@ namespace _Project.Develop.Runtime.App.Bootstrap
     public sealed class AppBootstrap : IAsyncStartable
     {
         private const string FLOW_NAME = "App startup";
+        private const float STARTUP_SHARE = 0.5f;
         private const int TARGET_FRAME_RATE = 60;
 
         private readonly FlowRunner _runner;
         private readonly AppStartupSteps _startupSteps;
         private readonly GameNavigation _gameNavigation;
-        private readonly FlowProgressLog _progressLog;
+        private readonly ILoadingScreen _loadingScreen;
 
         public AppBootstrap(
             FlowRunner runner,
             AppStartupSteps startupSteps,
             GameNavigation gameNavigation,
-            FlowProgressLog progressLog)
+            ILoadingScreen loadingScreen)
         {
             _runner = runner;
             _startupSteps = startupSteps;
             _gameNavigation = gameNavigation;
-            _progressLog = progressLog;
+            _loadingScreen = loadingScreen;
         }
 
         public async UniTask StartAsync(CancellationToken cancellationToken)
@@ -36,15 +38,22 @@ namespace _Project.Develop.Runtime.App.Bootstrap
 
             try
             {
-                await _runner.RunAsync(FLOW_NAME, _startupSteps.Build(), _progressLog, cancellationToken);
+                await _loadingScreen.ShowAsync(cancellationToken);
+                var startup = new RangeProgress(_loadingScreen, 0f, STARTUP_SHARE);
+                await _runner.RunAsync(FLOW_NAME, _startupSteps.Build(), startup, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
+
+                // The transition acquires its own hold before Bootstrap can be unloaded.
+                _gameNavigation.OpenMainMenu(new RangeProgress(_loadingScreen, STARTUP_SHARE, 1f));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                return;
+                // Stopping Play during startup is expected.
             }
-
-            _gameNavigation.OpenMainMenu();
+            finally
+            {
+                await _loadingScreen.HideAsync();
+            }
         }
 
         private static void SetupApp()

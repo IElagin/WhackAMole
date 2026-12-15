@@ -16,7 +16,10 @@ namespace _Project.Develop.Runtime.App.Gameplay.StartupSteps
 
         public string Name => "Load mole prefab";
 
-        public UniTask ExecuteAsync(IFlowProgress progress, CancellationToken cancellationToken) =>
-            _moleFactory.LoadPrefabAsync(progress, cancellationToken);
+        public UniTask ExecuteAsync(IFlowProgress progress, CancellationToken cancellationToken)
+        {
+            progress.SetStage("Загрузка кротов");
+            return _moleFactory.LoadPrefabAsync(progress, cancellationToken);
+        }
     }
 }

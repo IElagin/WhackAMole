@@ -17,8 +17,8 @@ namespace _Project.Develop.Runtime.App.MainMenu.StartupSteps
 
         public UniTask ExecuteAsync(IFlowProgress progress, CancellationToken cancellationToken)
         {
-            _screen.PrepareStatus();
-            return UniTask.CompletedTask;
+            progress.SetStage("Подготовка меню");
+            return _screen.PrepareAsync(cancellationToken);
         }
     }
 }

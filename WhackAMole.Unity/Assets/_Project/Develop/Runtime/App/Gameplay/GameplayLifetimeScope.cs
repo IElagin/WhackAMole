@@ -5,6 +5,8 @@ using _Project.Develop.Runtime.Gameplay.Moles;
 using _Project.Develop.Runtime.Gameplay.Run;
 using _Project.Develop.Runtime.Infrastructure.Flow;
 using _Project.Develop.Runtime.Infrastructure.SceneTransitions;
+using _Project.Develop.Runtime.UI.Gameplay;
+using _Project.Develop.Runtime.UI.Popups;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -20,6 +22,8 @@ namespace _Project.Develop.Runtime.App.Gameplay
             InstallStartupSteps(builder);
 
             builder.RegisterComponent(_holeGrid);
+            builder.Register<PopupService>(Lifetime.Singleton);
+            builder.Register<GameplayPresenter>(Lifetime.Singleton);
 
             builder.Register<CurrentLevel>(Lifetime.Singleton);
             builder.Register<GameplayConsole>(Lifetime.Singleton);
@@ -43,6 +47,7 @@ namespace _Project.Develop.Runtime.App.Gameplay
             builder.Register<FlowStepsFactory>(Lifetime.Singleton);
 
             builder.Register<LoadMolePrefabStep>(Lifetime.Transient);
+            builder.Register<PrepareHudStep>(Lifetime.Transient);
             builder.Register<BuildMoleFieldStep>(Lifetime.Transient);
         }
     }

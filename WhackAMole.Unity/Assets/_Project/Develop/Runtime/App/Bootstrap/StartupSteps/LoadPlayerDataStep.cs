@@ -14,7 +14,12 @@ namespace _Project.Develop.Runtime.App.Bootstrap.StartupSteps
 
         public string Name => "Load player data";
 
-        public UniTask ExecuteAsync(IFlowProgress progress, CancellationToken cancellationToken) =>
-            _provider.LoadAsync(cancellationToken);
+        public async UniTask ExecuteAsync(IFlowProgress progress, CancellationToken cancellationToken)
+        {
+            progress.SetStage("Загрузка прогресса");
+            // Render the stage before synchronous local file I/O.
+            await UniTask.NextFrame(cancellationToken: cancellationToken);
+            await _provider.LoadAsync(cancellationToken);
+        }
     }
 }

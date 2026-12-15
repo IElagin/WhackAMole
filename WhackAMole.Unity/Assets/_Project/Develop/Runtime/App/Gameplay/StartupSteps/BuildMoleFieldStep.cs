@@ -3,7 +3,6 @@ using _Project.Develop.Runtime.Gameplay.Levels;
 using _Project.Develop.Runtime.Gameplay.Moles;
 using _Project.Develop.Runtime.Infrastructure.Flow;
 using Cysharp.Threading.Tasks;
-using UnityEngine;
 
 namespace _Project.Develop.Runtime.App.Gameplay.StartupSteps
 {
@@ -27,13 +26,15 @@ namespace _Project.Develop.Runtime.App.Gameplay.StartupSteps
             int columns = config.Columns;
             int holeCount = rows * columns;
 
+            progress.SetStage("Подготовка поля");
+
             for (int readyHoles = 1; readyHoles <= holeCount; readyHoles++)
             {
                 await UniTask.NextFrame(cancellationToken: cancellationToken);
                 _moleField.AddHole(rows, columns);
 
                 float completion = (float)readyHoles / holeCount;
-                progress.SetStage($"Готово лунок {readyHoles}/{holeCount} ({Mathf.RoundToInt(completion * 100f)}%)");
+                progress.SetStage($"Готово лунок {readyHoles}/{holeCount}");
                 progress.Report(completion);
             }
         }

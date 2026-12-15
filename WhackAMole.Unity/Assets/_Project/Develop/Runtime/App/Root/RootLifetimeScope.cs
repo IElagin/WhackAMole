@@ -19,6 +19,8 @@ using _Project.Develop.Runtime.Infrastructure.SceneTransitions;
 using _Project.Develop.Runtime.Meta.Features.Economy;
 using _Project.Develop.Runtime.Meta.Features.Progress;
 using _Project.Develop.Runtime.Meta.SaveData;
+using _Project.Develop.Runtime.UI.Core;
+using _Project.Develop.Runtime.UI.Loading;
 using VContainer;
 using VContainer.Unity;
 
@@ -32,6 +34,7 @@ namespace _Project.Develop.Runtime.App.Root
         {
             InstallSceneLoading(builder);
             InstallFlow(builder);
+            InstallUI(builder);
             InstallNavigation(builder);
             InstallConfigs(builder);
             InstallMeta(builder);
@@ -50,6 +53,14 @@ namespace _Project.Develop.Runtime.App.Root
         {
             builder.Register<FlowRunner>(Lifetime.Singleton);
             builder.Register<FlowProgressLog>(Lifetime.Singleton);
+        }
+
+        private void InstallUI(IContainerBuilder builder)
+        {
+            var root = UnityEngine.Resources.Load<UIRoot>("UI/UIRoot");
+            builder.RegisterComponentInNewPrefab(root, Lifetime.Singleton).DontDestroyOnLoad();
+            builder.Register<ILoadingScreen, LoadingScreenCoordinator>(Lifetime.Singleton);
+            builder.Register<ViewFactory>(Lifetime.Singleton);
         }
 
         private void InstallNavigation(IContainerBuilder builder)

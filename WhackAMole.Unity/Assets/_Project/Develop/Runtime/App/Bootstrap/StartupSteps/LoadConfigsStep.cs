@@ -8,7 +8,7 @@ namespace _Project.Develop.Runtime.App.Bootstrap.StartupSteps
 {
     public sealed class LoadConfigsStep : IFlowStep, IProgress<ConfigsLoadProgress>
     {
-        private const string CONFIGS_STAGE_TEXT = "Loading configs";
+        private const string CONFIGS_STAGE_TEXT = "Загрузка настроек";
 
         private readonly ConfigsProviderService _configsProviderService;
 

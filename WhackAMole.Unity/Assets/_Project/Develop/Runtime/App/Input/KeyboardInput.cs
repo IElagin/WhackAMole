@@ -1,3 +1,4 @@
+using _Project.Develop.Runtime.Infrastructure.SceneTransitions;
 using UnityEngine.InputSystem;
 
 namespace _Project.Develop.Runtime.App.Input
@@ -16,13 +17,17 @@ namespace _Project.Develop.Runtime.App.Input
             Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9,
         };
 
+        private readonly ILoadingScreen _loading;
+
+        public KeyboardInput(ILoadingScreen loading) => _loading = loading;
+
         public bool TryGetPressedNumber(out int number)
         {
             number = 0;
 
             Keyboard keyboard = Keyboard.current;
 
-            if (keyboard == null)
+            if (_loading.BlocksInput || keyboard == null)
                 return false;
 
             for (int i = 0; i < DigitKeys.Length; i++)
@@ -41,14 +46,14 @@ namespace _Project.Develop.Runtime.App.Input
         {
             Keyboard keyboard = Keyboard.current;
 
-            return keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
+            return !_loading.BlocksInput && keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
         }
 
         public bool WasBackPressed()
         {
             Keyboard keyboard = Keyboard.current;
 
-            return keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
+            return !_loading.BlocksInput && keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
         }
     }
 }

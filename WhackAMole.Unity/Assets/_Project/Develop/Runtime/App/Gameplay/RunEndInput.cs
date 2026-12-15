@@ -46,9 +46,22 @@ namespace _Project.Develop.Runtime.App.Gameplay
         public void Tick()
         {
             if (_confirm != null && _input.WasConfirmPressed())
-                _confirm();
+                Confirm();
             else if (_back != null && _input.WasBackPressed())
-                _back();
+                Back();
+        }
+
+        public void Confirm() => Execute(_confirm);
+
+        public void Back() => Execute(_back);
+
+        private void Execute(Action command)
+        {
+            if (command == null)
+                return;
+
+            Clear();
+            command();
         }
     }
 }

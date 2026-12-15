@@ -1,46 +1,54 @@
-using System.Text;
+using System;
+using System.Threading;
 using _Project.Develop.Runtime.Meta.Features.Economy;
+using _Project.Develop.Runtime.UI.Core;
+using _Project.Develop.Runtime.UI.MainMenu;
+using _Project.Develop.Runtime.UI.Popups;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace _Project.Develop.Runtime.App.MainMenu
 {
-    public sealed class MainMenuScreen
+    public sealed class MainMenuScreen : IDisposable
     {
         private readonly WalletService _wallet;
-        private readonly LevelSelector _levelSelector;
-        private string _status;
+        private readonly LevelSelector _selector;
+        private readonly UIRoot _root;
+        private readonly ViewFactory _factory;
+        private readonly PopupService _popups;
+        private MainMenuView _view;
 
-        public MainMenuScreen(WalletService wallet, LevelSelector levelSelector)
+        public MainMenuScreen(WalletService wallet, LevelSelector selector, UIRoot root,
+            ViewFactory factory, PopupService popups)
         {
             _wallet = wallet;
-            _levelSelector = levelSelector;
+            _selector = selector;
+            _root = root;
+            _factory = factory;
+            _popups = popups;
         }
 
-        public void PrepareStatus()
+        public async UniTask PrepareAsync(CancellationToken token)
         {
-            int levelCount = _levelSelector.LevelCount;
-
-            StringBuilder builder = new();
-
-            builder.AppendLine("Главное меню");
-            builder.AppendLine($"Золото: {_wallet.Get(CurrencyId.Gold)}");
-
-            for (int level = 1; level <= levelCount; level++)
-            {
-                string state = _levelSelector.IsOpen(level) ? "открыт" : "закрыт";
-                builder.AppendLine($"Уровень {level} — {state}");
-            }
-
-            builder.Append($"Клавиши 1…{levelCount} — выбрать уровень");
-
-            _status = builder.ToString();
+            _view = await _factory.CreateAsync<MainMenuView>("UI/MainMenu", _root.Screens, token);
+            _view.SetGold(_wallet.Get(CurrencyId.Gold));
+            _view.PlayRequested += ShowLevels;
         }
 
-        public void ShowStatus() => Debug.Log(_status);
-
-        public void ShowLevelLocked(int levelNumber)
-        {
+        public void ShowLevelLocked(int levelNumber) =>
             Debug.Log($"Уровень {levelNumber} закрыт: сначала пройдите предыдущий");
+
+        private void ShowLevels() =>
+            _popups.ShowAsync<LevelSelectView>("UI/Levels",
+                (view, close) => new LevelSelectPresenter(view, _selector, close), dismissible: true).Forget();
+
+        public void Dispose()
+        {
+            if (_view == null)
+                return;
+
+            _view.PlayRequested -= ShowLevels;
+            _factory.Release(_view);
         }
     }
 }
