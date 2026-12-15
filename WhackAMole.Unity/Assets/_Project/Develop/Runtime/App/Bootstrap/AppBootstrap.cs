@@ -3,6 +3,7 @@ using System.Threading;
 using _Project.Develop.Runtime.App.Navigation;
 using _Project.Develop.Runtime.Infrastructure.Flow;
 using _Project.Develop.Runtime.Infrastructure.SceneTransitions;
+using _Project.Develop.Runtime.UI.Loading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using VContainer.Unity;
@@ -19,17 +20,20 @@ namespace _Project.Develop.Runtime.App.Bootstrap
         private readonly AppStartupSteps _startupSteps;
         private readonly GameNavigation _gameNavigation;
         private readonly ILoadingScreen _loadingScreen;
+        private readonly LoadingScreenModel _loadingModel;
 
         public AppBootstrap(
             FlowRunner runner,
             AppStartupSteps startupSteps,
             GameNavigation gameNavigation,
-            ILoadingScreen loadingScreen)
+            ILoadingScreen loadingScreen,
+            LoadingScreenModel loadingModel)
         {
             _runner = runner;
             _startupSteps = startupSteps;
             _gameNavigation = gameNavigation;
             _loadingScreen = loadingScreen;
+            _loadingModel = loadingModel;
         }
 
         public async UniTask StartAsync(CancellationToken cancellationToken)
@@ -39,12 +43,12 @@ namespace _Project.Develop.Runtime.App.Bootstrap
             try
             {
                 await _loadingScreen.ShowAsync(cancellationToken);
-                var startup = new RangeProgress(_loadingScreen, 0f, STARTUP_SHARE);
+                var startup = new RangeProgress(_loadingModel, 0f, STARTUP_SHARE);
                 await _runner.RunAsync(FLOW_NAME, _startupSteps.Build(), startup, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
 
                 // The transition acquires its own hold before Bootstrap can be unloaded.
-                _gameNavigation.OpenMainMenu(new RangeProgress(_loadingScreen, STARTUP_SHARE, 1f));
+                _gameNavigation.OpenMainMenu(new RangeProgress(_loadingModel, STARTUP_SHARE, 1f));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {

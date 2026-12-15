@@ -2,20 +2,23 @@ using System;
 using System.Collections.Generic;
 using _Project.Develop.Runtime.Infrastructure.DataManagement.DataProviders;
 using _Project.Develop.Runtime.Meta.SaveData;
+using _Project.Develop.Runtime.Utils.Reactive;
 
 namespace _Project.Develop.Runtime.Meta.Features.Economy
 {
     public sealed class WalletService : IDataHandler<PlayerData>
     {
-        private readonly Dictionary<CurrencyId, int> _amounts = new();
+        private readonly Dictionary<CurrencyId, ReactiveVariable<int>> _amounts = new();
 
         public WalletService()
         {
             foreach (CurrencyId currency in Enum.GetValues(typeof(CurrencyId)))
-                _amounts[currency] = 0;
+                _amounts[currency] = new ReactiveVariable<int>();
         }
 
-        public int Get(CurrencyId currency) => _amounts[currency];
+        public int Get(CurrencyId currency) => _amounts[currency].Value;
+
+        public IReadOnlyVariable<int> GetVariable(CurrencyId currency) => _amounts[currency];
 
         public bool CanAfford(CurrencyId currency, int amount)
         {
@@ -28,7 +31,7 @@ namespace _Project.Develop.Runtime.Meta.Features.Economy
         {
             ValidateAmount(amount);
 
-            _amounts[currency] = Get(currency) + amount;
+            _amounts[currency].Value = Get(currency) + amount;
         }
 
         public void Spend(CurrencyId currency, int amount)
@@ -42,7 +45,7 @@ namespace _Project.Develop.Runtime.Meta.Features.Economy
             if (CanAfford(currency, amount) == false)
                 return false;
 
-            _amounts[currency] = Get(currency) - amount;
+            _amounts[currency].Value = Get(currency) - amount;
 
             return true;
         }
@@ -53,8 +56,8 @@ namespace _Project.Develop.Runtime.Meta.Features.Economy
                 throw new ArgumentOutOfRangeException(nameof(amount), "Amount must be positive");
         }
 
-        public void ReadFrom(PlayerData data) => _amounts[CurrencyId.Gold] = data.Wallet.Balances.Gold;
+        public void ReadFrom(PlayerData data) => _amounts[CurrencyId.Gold].Value = data.Wallet.Balances.Gold;
 
-        public void WriteTo(PlayerData data) => data.Wallet.Balances.Gold = _amounts[CurrencyId.Gold];
+        public void WriteTo(PlayerData data) => data.Wallet.Balances.Gold = Get(CurrencyId.Gold);
     }
 }

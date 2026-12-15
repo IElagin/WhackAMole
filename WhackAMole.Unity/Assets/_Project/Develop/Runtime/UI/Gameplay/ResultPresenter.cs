@@ -1,33 +1,42 @@
-using System;
+using System.Threading;
 using _Project.Develop.Runtime.App.Gameplay;
 using _Project.Develop.Runtime.Gameplay.Run;
+using _Project.Develop.Runtime.UI.Core;
+using Cysharp.Threading.Tasks;
 
 namespace _Project.Develop.Runtime.UI.Gameplay
 {
-    public sealed class ResultPresenter : IDisposable
+    public sealed class ResultPresenter : Presenter
     {
         private readonly ResultView _view;
+        private readonly RunResult _result;
         private readonly RunEndInput _input;
 
         public ResultPresenter(ResultView view, RunResult result, RunEndInput input)
         {
             _view = view;
+            _result = result;
             _input = input;
+        }
 
-            if (result.Won)
+        protected override UniTask OnShowAsync(CancellationToken cancellationToken)
+        {
+            if (_result.Won)
             {
-                view.ShowVictory(result.Reward);
-                view.MenuRequested += input.Confirm;
+                _view.ShowVictory(_result.Reward);
+                _view.MenuRequested += _input.Confirm;
             }
             else
             {
-                view.ShowDefeat();
-                view.RetryRequested += input.Confirm;
-                view.MenuRequested += input.Back;
+                _view.ShowDefeat();
+                _view.RetryRequested += _input.Confirm;
+                _view.MenuRequested += _input.Back;
             }
+
+            return UniTask.CompletedTask;
         }
 
-        public void Dispose()
+        protected override void OnDispose()
         {
             _view.RetryRequested -= _input.Confirm;
             _view.MenuRequested -= _input.Back;

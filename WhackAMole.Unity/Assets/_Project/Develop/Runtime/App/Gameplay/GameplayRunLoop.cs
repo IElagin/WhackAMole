@@ -27,6 +27,8 @@ namespace _Project.Develop.Runtime.App.Gameplay
             _runEndInput = runEndInput;
         }
 
+        public event Action Started;
+
         public RunState CurrentState => _machine?.ActiveState;
 
         public void Run()
@@ -37,6 +39,7 @@ namespace _Project.Develop.Runtime.App.Gameplay
             RunStateMachine machine = _statesFactory.Create();
             machine.Enter();
             _machine = machine;
+            Started?.Invoke();
         }
 
         public void Tick()

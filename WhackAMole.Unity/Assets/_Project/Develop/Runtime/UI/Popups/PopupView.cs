@@ -35,16 +35,13 @@ namespace _Project.Develop.Runtime.UI.Popups
             return WaitAsync(_animation, token);
         }
 
-        public void FinishOpening()
+        public UniTask HideAsync(CancellationToken token)
         {
             _group.interactable = false;
 
             if (_animation.isAlive)
                 _animation.Complete();
-        }
 
-        public UniTask HideAsync(CancellationToken token)
-        {
             _animation = Tween.Alpha(_group, 0f, 0.12f, useUnscaledTime: true);
             return WaitAsync(_animation, token);
         }

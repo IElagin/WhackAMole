@@ -1,9 +1,12 @@
 using System;
+using System.Threading;
 using _Project.Develop.Runtime.App.MainMenu;
+using _Project.Develop.Runtime.UI.Core;
+using Cysharp.Threading.Tasks;
 
 namespace _Project.Develop.Runtime.UI.MainMenu
 {
-    public sealed class LevelSelectPresenter : IDisposable
+    public sealed class LevelSelectPresenter : Presenter
     {
         private readonly LevelSelectView _view;
         private readonly LevelSelector _selector;
@@ -14,17 +17,21 @@ namespace _Project.Develop.Runtime.UI.MainMenu
             _view = view;
             _selector = selector;
             _close = close;
+        }
 
-            for (int level = 1; level <= selector.LevelCount; level++)
-                view.AddLevel(level, selector.IsOpen(level));
+        protected override UniTask OnShowAsync(CancellationToken cancellationToken)
+        {
+            for (int level = 1; level <= _selector.LevelCount; level++)
+                _view.AddLevel(level, _selector.IsOpen(level));
 
-            view.Selected += Select;
-            view.Back += close;
+            _view.Selected += Select;
+            _view.Back += _close;
+            return UniTask.CompletedTask;
         }
 
         private void Select(int level) => _selector.Select(level);
 
-        public void Dispose()
+        protected override void OnDispose()
         {
             _view.Selected -= Select;
             _view.Back -= _close;

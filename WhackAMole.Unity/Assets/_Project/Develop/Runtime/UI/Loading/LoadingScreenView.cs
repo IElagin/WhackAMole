@@ -34,10 +34,11 @@ namespace _Project.Develop.Runtime.UI.Loading
             EventSystem.current?.SetSelectedGameObject(null);
         }
 
-        public async UniTask HideAsync()
+        public async UniTask HideAsync(CancellationToken token)
         {
             Tween fade = _fade = Tween.Alpha(_curtain, 0f, 0.18f, useUnscaledTime: true);
-            await UniTask.WaitWhile(() => fade.isAlive, cancellationToken: destroyCancellationToken);
+            await UniTask.WaitWhile(() => fade.isAlive, cancellationToken: token);
+            token.ThrowIfCancellationRequested();
 
             // Keep the graphic registered for raycasts in the very frame of the next Show.
             if (_curtain.alpha == 0f)

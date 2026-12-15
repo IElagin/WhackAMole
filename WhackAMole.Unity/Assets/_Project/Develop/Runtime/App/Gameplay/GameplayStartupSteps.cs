@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using _Project.Develop.Runtime.App.Gameplay.StartupSteps;
 using _Project.Develop.Runtime.Infrastructure.Flow;
+using _Project.Develop.Runtime.UI.Core;
+using _Project.Develop.Runtime.UI.Gameplay;
 
 namespace _Project.Develop.Runtime.App.Gameplay
 {
@@ -16,8 +18,8 @@ namespace _Project.Develop.Runtime.App.Gameplay
         public IReadOnlyList<FlowStep> Build() => new[]
         {
             new FlowStep(_factory.Create<LoadMolePrefabStep>(), 1f),
-            new FlowStep(_factory.Create<PrepareHudStep>(), 1f),
             new FlowStep(_factory.Create<BuildMoleFieldStep>(), 1f),
+            new FlowStep(_factory.Create<ScreenCoordinator<GameplayScreenPresenter>>(), 1f),
         };
     }
 }

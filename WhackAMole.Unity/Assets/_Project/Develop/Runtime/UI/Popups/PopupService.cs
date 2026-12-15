@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using _Project.Develop.Runtime.UI.Core;
 using Cysharp.Threading.Tasks;
@@ -6,17 +7,13 @@ using UnityEngine;
 
 namespace _Project.Develop.Runtime.UI.Popups
 {
-    // Each scene has one modal slot. Its canvas lives longer than the scene.
+    // One instance per UI scope, even when the canvas survives a scene change.
     public sealed class PopupService : IDisposable
     {
+        private readonly Dictionary<Type, PopupPresenter> _active = new();
+        private readonly CancellationTokenSource _lifetime = new();
         private readonly UIRoot _root;
         private readonly ViewFactory _factory;
-        private readonly CancellationTokenSource _lifetime = new();
-
-        private PopupView _shell;
-        private IDisposable _content;
-        private bool _reserved;
-        private bool _closing;
 
         public PopupService(UIRoot root, ViewFactory factory)
         {
@@ -24,69 +21,51 @@ namespace _Project.Develop.Runtime.UI.Popups
             _factory = factory;
         }
 
-        public async UniTask ShowAsync<T>(string path, Func<T, Action, IDisposable> bind, bool dismissible)
-            where T : Component
+        public async UniTask<PopupPresenter> ShowAsync<TContent, TView>(
+            string address, Func<TView, Action, TContent> createContent, CancellationToken token,
+            bool dismissible = true)
+            where TContent : Presenter where TView : Component
         {
-            if (_reserved || _lifetime.IsCancellationRequested)
-                return;
+            Type key = typeof(TContent);
 
-            _reserved = true;
-            CancellationToken token = _lifetime.Token;
+            if (_lifetime.IsCancellationRequested || !_active.TryAdd(key, null))
+                return null;
+
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token, token);
+            PopupPresenter popup = null;
 
             try
             {
-                _shell = await _factory.CreateAsync<PopupView>("UI/Popup", _root.Popups, token);
-                T view = await _factory.CreateAsync<T>(path, _shell.Content, token);
+                var shell = await _factory.CreateAsync<PopupView>("UI/Popup", _root.Popups, linked.Token);
+                popup = new PopupPresenter(shell, _factory, () => _active.Remove(key), dismissible);
+                _active[key] = popup;
 
-                _content = bind(view, Close);
-
-                if (dismissible)
-                    _shell.CloseRequested += Close;
-
-                await _shell.ShowAsync(token);
-                await UniTask.WaitUntil(() => _closing, cancellationToken: token);
-                await _shell.HideAsync(token);
+                // The shell owns the instantiated content view, including failed setup.
+                var view = await _factory.CreateAsync<TView>(address, shell.Content, linked.Token);
+                popup.SetContent(createContent(view, popup.Close));
+                await popup.InitializeAndShowAsync(linked.Token);
+                return popup;
             }
-            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            catch
             {
-                // Unloading a scene can interrupt either load or animation.
-            }
-            finally
-            {
-                Release();
+                if (popup == null)
+                    _active.Remove(key);
+                else
+                    popup.Dispose();
+
+                throw;
             }
         }
 
         public void Dispose()
         {
             _lifetime.Cancel();
-            Release();
+
+            foreach (PopupPresenter popup in new List<PopupPresenter>(_active.Values))
+                popup?.Dispose();
+
+            _active.Clear();
             _lifetime.Dispose();
-        }
-
-        private void Close()
-        {
-            if (_closing)
-                return;
-
-            _closing = true;
-            _shell.FinishOpening();
-        }
-
-        private void Release()
-        {
-            _content?.Dispose();
-            _content = null;
-
-            if (_shell != null)
-            {
-                _shell.CloseRequested -= Close;
-                _factory.Release(_shell);
-                _shell = null;
-            }
-
-            _closing = false;
-            _reserved = false;
         }
     }
 }

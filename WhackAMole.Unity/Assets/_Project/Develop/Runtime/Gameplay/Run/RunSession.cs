@@ -1,23 +1,24 @@
-using System;
 using _Project.Develop.Runtime.Gameplay.Levels;
+using _Project.Develop.Runtime.Utils.Reactive;
 
 namespace _Project.Develop.Runtime.Gameplay.Run
 {
     public sealed class RunSession
     {
         private readonly CurrentLevel _currentLevel;
+        private readonly ReactiveVariable<int> _hits = new();
+        private readonly ReactiveVariable<int> _lives = new();
 
         public RunSession(CurrentLevel currentLevel)
         {
             _currentLevel = currentLevel;
         }
 
-        public event Action<int> HitsChanged;
-        public event Action<int> LivesChanged;
+        public IReadOnlyVariable<int> HitsVariable => _hits;
+        public IReadOnlyVariable<int> LivesVariable => _lives;
 
-        public int Hits { get; private set; }
-
-        public int Lives { get; private set; }
+        public int Hits => _hits.Value;
+        public int Lives => _lives.Value;
 
         public int Gold { get; private set; }
 
@@ -29,22 +30,17 @@ namespace _Project.Develop.Runtime.Gameplay.Run
 
         public void Reset()
         {
-            Hits = 0;
+            _hits.Value = 0;
             Gold = 0;
-            Lives = _currentLevel.Config.Lives;
+            _lives.Value = _currentLevel.Config.Lives;
         }
 
         public void AddHit()
         {
-            Hits++;
             Gold += _currentLevel.Config.GoldPerHit;
-            HitsChanged?.Invoke(Hits);
+            _hits.Value++;
         }
 
-        public void LoseLife()
-        {
-            Lives--;
-            LivesChanged?.Invoke(Lives);
-        }
+        public void LoseLife() => _lives.Value--;
     }
 }

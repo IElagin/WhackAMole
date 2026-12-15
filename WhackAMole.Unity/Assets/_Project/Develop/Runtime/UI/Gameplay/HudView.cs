@@ -16,20 +16,28 @@ namespace _Project.Develop.Runtime.UI.Gameplay
         private int _target;
         private int _required;
 
-        public void Initialize(int level, int holes, int hits, int required, int lives)
+        public void Show() => gameObject.SetActive(true);
+        public void Hide() => gameObject.SetActive(false);
+
+        public void Initialize(int level, int holes, int required)
         {
             _level.text = $"Уровень {level}";
             _keys.text = $"Лунки   1–{holes}     ·     Слева направо, сверху вниз";
             _required = required;
-            SetLives(lives);
-            DrawHits(hits);
         }
 
         public void SetLives(int lives) => _lives.text = lives.ToString();
 
-        public void AnimateHits(int hits)
+        public void SetHits(int hits, bool animate)
         {
             _counter.Stop();
+
+            if (!animate)
+            {
+                DrawHits(hits);
+                return;
+            }
+
             _target = hits;
             _counter = Tween.Custom(this, (float)_shown, hits, 0.35f,
                 (view, value) => view.DrawHits(Mathf.RoundToInt(value)), useUnscaledTime: true)

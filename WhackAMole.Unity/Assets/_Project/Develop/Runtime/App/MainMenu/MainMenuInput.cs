@@ -1,4 +1,5 @@
 using _Project.Develop.Runtime.App.Input;
+using UnityEngine;
 using VContainer.Unity;
 
 namespace _Project.Develop.Runtime.App.MainMenu
@@ -7,14 +8,12 @@ namespace _Project.Develop.Runtime.App.MainMenu
     {
         private readonly KeyboardInput _input;
         private readonly LevelSelector _levelSelector;
-        private readonly MainMenuScreen _screen;
         private bool _isEnabled;
 
-        public MainMenuInput(KeyboardInput input, LevelSelector levelSelector, MainMenuScreen screen)
+        public MainMenuInput(KeyboardInput input, LevelSelector levelSelector)
         {
             _input = input;
             _levelSelector = levelSelector;
-            _screen = screen;
         }
 
         public void Enable() => _isEnabled = true;
@@ -25,7 +24,7 @@ namespace _Project.Develop.Runtime.App.MainMenu
                 return;
 
             if (_levelSelector.Select(number) == LevelSelectResult.Locked)
-                _screen.ShowLevelLocked(number);
+                Debug.Log($"Уровень {number} закрыт: сначала пройдите предыдущий");
         }
     }
 }

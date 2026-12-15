@@ -1,6 +1,7 @@
-using _Project.Develop.Runtime.App.MainMenu.StartupSteps;
 using _Project.Develop.Runtime.Infrastructure.Flow;
 using _Project.Develop.Runtime.Infrastructure.SceneTransitions;
+using _Project.Develop.Runtime.UI.Core;
+using _Project.Develop.Runtime.UI.MainMenu;
 using _Project.Develop.Runtime.UI.Popups;
 using VContainer;
 using VContainer.Unity;
@@ -12,13 +13,13 @@ namespace _Project.Develop.Runtime.App.MainMenu
         protected override void Configure(IContainerBuilder builder)
         {
             builder.Register<LevelSelector>(Lifetime.Singleton);
-            builder.Register<PopupService>(Lifetime.Singleton);
-            builder.Register<MainMenuScreen>(Lifetime.Singleton);
+            builder.Register<PopupService>(Lifetime.Scoped);
+            builder.Register<MainMenuScreenPresenter>(Lifetime.Transient);
+            builder.Register<ScreenCoordinator<MainMenuScreenPresenter>>(Lifetime.Scoped);
 
             builder.Register<ISceneBootstrap, MainMenuBootstrap>(Lifetime.Singleton);
             builder.Register<MainMenuStartupSteps>(Lifetime.Singleton);
             builder.Register<FlowStepsFactory>(Lifetime.Singleton);
-            builder.Register<PrepareMainMenuStep>(Lifetime.Transient);
 
             builder.RegisterEntryPoint<MainMenuInput>().AsSelf();
         }

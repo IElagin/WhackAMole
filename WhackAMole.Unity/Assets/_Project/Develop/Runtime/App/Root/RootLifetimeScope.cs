@@ -59,6 +59,7 @@ namespace _Project.Develop.Runtime.App.Root
         {
             var root = UnityEngine.Resources.Load<UIRoot>("UI/UIRoot");
             builder.RegisterComponentInNewPrefab(root, Lifetime.Singleton).DontDestroyOnLoad();
+            builder.Register<LoadingScreenModel>(Lifetime.Singleton);
             builder.Register<ILoadingScreen, LoadingScreenCoordinator>(Lifetime.Singleton);
             builder.Register<ViewFactory>(Lifetime.Singleton);
         }
