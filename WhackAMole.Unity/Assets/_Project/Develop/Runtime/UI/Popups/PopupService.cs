@@ -49,6 +49,9 @@ namespace _Project.Develop.Runtime.UI.Popups
             _lifetime.Cancel();
             _lifetime.Dispose();
 
+            if (Application.exitCancellationToken.IsCancellationRequested)
+                return;
+
             foreach (PopupPresenter popupPresenter in new List<PopupPresenter>(_activePopups.Values))
                 popupPresenter?.Dispose();
 
